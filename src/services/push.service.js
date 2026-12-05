@@ -1,5 +1,6 @@
 import * as webpush from "web-push";
 import PushSubscription from "../models/PushSubscription.js";
+import { ECDH } from "node:crypto";
 
 const configurarWebPush = () => {
   const publicKey = process.env.VAPID_PUBLIC_KEY;
@@ -27,6 +28,43 @@ export const endpointPermitido = (endpoint) => {
       !url.username &&
       !url.password
     );
+  } catch {
+    return false;
+  }
+};
+
+export const clavesPushValidas = (keys) => {
+  try {
+    if (
+      typeof keys?.p256dh !== "string" ||
+      typeof keys?.auth !== "string"
+    ) {
+      return false;
+    }
+
+    const formato = /^[A-Za-z0-9_-]+$/;
+
+    if (
+      !formato.test(keys.p256dh) ||
+      !formato.test(keys.auth)
+    ) {
+      return false;
+    }
+
+    const publicKey = Buffer.from(keys.p256dh, "base64url");
+    const auth = Buffer.from(keys.auth, "base64url");
+
+    if (
+      publicKey.length !== 65 ||
+      publicKey[0] !== 4 ||
+      auth.length !== 16
+    ) {
+      return false;
+    }
+
+    ECDH.convertKey(publicKey, "prime256v1");
+
+    return true;
   } catch {
     return false;
   }

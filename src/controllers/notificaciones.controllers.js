@@ -1,7 +1,9 @@
 import PushSubscription from "../models/PushSubscription.js";
 import conectarDB from "../database/db.js";
-import { endpointPermitido } from "../services/push.service.js";
-
+import {
+  endpointPermitido,
+  clavesPushValidas,
+} from "../services/push.service.js";
 export const registrarSuscripcion = async (req, res) => {
   try {
     await conectarDB();
@@ -29,6 +31,18 @@ export const registrarSuscripcion = async (req, res) => {
         mensaje: "Destino Push no permitido",
       });
     }
+
+    if (!endpointPermitido(endpoint)) {
+  return res.status(400).json({
+    mensaje: "Destino Push no permitido",
+  });
+}
+
+if (!clavesPushValidas(keys)) {
+  return res.status(400).json({
+    mensaje: "Claves Push inválidas",
+  });
+}
 
     await PushSubscription.findOneAndUpdate(
       {
